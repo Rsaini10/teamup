@@ -4,14 +4,10 @@ import axios from 'axios';
 import './App.css';
 
 const API_URL = 'http://localhost:5000/api/listings';
-const RECOMMENDATION_URL = 'http://localhost:5000/api/recommendations';
 
 function App() {
   const [listings, setListings] = useState([]);
   const [filter, setFilter] = useState('all');
-
-  const [recommendations, setRecommendations] = useState({});
-  const [loading, setLoading] = useState({});
 
   const [form, setForm] = useState({
     name: '',
@@ -77,49 +73,9 @@ function App() {
       await axios.delete(`${API_URL}/${id}`);
       fetchListings();
 
-      // Remove deleted listing's recommendations from the UI
-      setRecommendations(prev => {
-        const updated = { ...prev };
-        delete updated[id];
-        return updated;
-      });
-
     } catch (err) {
       console.error('Delete failed:', err);
       alert('Could not delete listing.');
-    }
-  };
-
-  // Get AI recommendations for a project
-  const loadRecommendations = async (projectId) => {
-    setLoading(prev => ({
-      ...prev,
-      [projectId]: true
-    }));
-
-    try {
-      const res = await axios.get(
-        `${RECOMMENDATION_URL}/${projectId}`
-      );
-
-      setRecommendations(prev => ({
-        ...prev,
-        [projectId]: res.data.recommendations || []
-      }));
-
-    } catch (err) {
-      console.error('Recommendation error:', err);
-
-      setRecommendations(prev => ({
-        ...prev,
-        [projectId]: null
-      }));
-
-    } finally {
-      setLoading(prev => ({
-        ...prev,
-        [projectId]: false
-      }));
     }
   };
 
@@ -205,7 +161,6 @@ function App() {
           </button>
         </form>
 
-
         {/* Listings Section */}
         <div className="listings-section">
 
@@ -233,7 +188,6 @@ function App() {
             </button>
 
           </div>
-
 
           <div className="listings-grid">
 
@@ -264,6 +218,7 @@ function App() {
                 </p>
 
                 <div className="footer-row">
+
                   <span>
                     {item.name} — {item.email}
                   </span>
@@ -274,91 +229,8 @@ function App() {
                   >
                     ✕
                   </button>
+
                 </div>
-
-
-                {/* AI Recommendation Section */}
-                {item.type === 'find-teammate' && (
-
-                  <div className="recommendation-section">
-
-                    <button
-                      className="recommend-btn"
-                      onClick={() => loadRecommendations(item._id)}
-                      disabled={loading[item._id]}
-                    >
-                      {loading[item._id]
-                        ? 'Finding teammates...'
-                        : '✨ Find Recommended Teammates'}
-                    </button>
-
-
-                    {loading[item._id] && (
-                      <p>Analysing student profiles...</p>
-                    )}
-
-
-                    {recommendations[item._id] === null && (
-                      <p className="recommend-error">
-                        Could not load recommendations. Please try again.
-                      </p>
-                    )}
-
-
-                    {recommendations[item._id] &&
-                      recommendations[item._id].length > 0 && (
-
-                      <div className="recommendation-results">
-
-                        <h4>🤖 AI Recommended Teammates</h4>
-
-                        {recommendations[item._id].map((student) => (
-
-                          <div
-                            className="student-card"
-                            key={student.listingId}
-                          >
-
-                            <div className="student-header">
-                              <h4>{student.name}</h4>
-
-                              <span className="match-score">
-                                {student.matchScore}% Match
-                              </span>
-                            </div>
-
-                            <p>
-                              <strong>Skills:</strong> {student.skills}
-                            </p>
-
-                            <p>
-                              <strong>Matched Skills:</strong>{' '}
-                              {student.matchedSkills?.length > 0
-                                ? student.matchedSkills.join(', ')
-                                : 'No exact skill matches'}
-                            </p>
-
-                            <p>
-                              <strong>Email:</strong> {student.email}
-                            </p>
-
-                          </div>
-
-                        ))}
-
-                      </div>
-                    )}
-
-
-                    {recommendations[item._id]?.length === 0 && (
-                      <p className="empty">
-                        No matching teammates found.
-                      </p>
-                    )}
-
-                  </div>
-
-                )}
 
               </div>
 
